@@ -1,0 +1,440 @@
+<!--
+Layout: top app bar with product name, horizontal tab rail (6 tools), single active panel below — a workbench, not a dashboard grid.
+-->
+<title>Bộ công cụ Dev</title>
+<meta name="claude:search" content="Bộ công cụ cho lập trình viên chạy trên điện thoại: chạy thử code JavaScript, gọi thử API, so sánh hai đoạn văn bản, sinh dữ liệu giả kiểu Việt Nam, đọc mã QR từ ảnh và phân tích link ẩn bên trong, kiểm tra một website có phản hồi không. Giao diện kiểu terminal tối màu, có 6 thẻ công cụ bấm chuyển qua lại.">
+<style>
+:root{
+  --ink:#0B0F14; --panel:#121820; --panel2:#1A222C; --line:#26323E; --line2:#334152;
+  --text:#E7EDF2; --dim:#8FA0AF; --mut:#5C707F;
+  --accent:#4FD1C5; --accent2:#2BA89A; --warn:#F2B84B; --bad:#F2655B; --good:#5BD17A;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --ink:#F4F7F8; --panel:#FFFFFF; --panel2:#EEF2F4; --line:#DCE4E8; --line2:#C7D2D8;
+    --text:#132026; --dim:#4E6472; --mut:#7F93A0;
+    --accent:#0E7C6E; --accent2:#0B5F55; --warn:#9C6B0A; --bad:#B8362C; --good:#1F8A4C;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"]{
+  --ink:#F4F7F8; --panel:#FFFFFF; --panel2:#EEF2F4; --line:#DCE4E8; --line2:#C7D2D8;
+  --text:#132026; --dim:#4E6472; --mut:#7F93A0;
+  --accent:#0E7C6E; --accent2:#0B5F55; --warn:#9C6B0A; --bad:#B8362C; --good:#1F8A4C;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+body{background:var(--ink);color:var(--text);font-family:var(--sans);min-height:100%;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--sans);text-wrap:balance;margin:0}
+code,.mono{font-family:var(--mono)}
+.wrap{max-width:760px;margin:0 auto;padding-block:18px 48px}
+
+/* app bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;margin:0 -16px 14px;padding:12px 16px;
+  background:color-mix(in srgb, var(--ink) 88%, transparent);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.bar .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent)}
+.bar b{font-size:15px;letter-spacing:.2px}
+.bar .tag{margin-left:auto;font:12px var(--mono);color:var(--mut)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:9px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel);
+  color:var(--dim);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.tab svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab.on{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.panel{display:none}
+.panel.on{display:block;animation:in .18s ease}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.panel.on{animation:none}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px}
+.sub{font-size:13px;color:var(--dim);line-height:1.55;margin-top:4px}
+.lbl{font-size:12px;color:var(--mut);font-weight:600;letter-spacing:.3px;display:block;margin:12px 0 6px}
+.lbl:first-child{margin-top:0}
+
+textarea,input,select{width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:9px;
+  color:var(--text);padding:10px 11px;font-size:13.5px;font-family:var(--mono)}
+input,select{font-family:var(--sans)}
+textarea{resize:vertical;line-height:1.5}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{min-width:0}
+.grow{flex:1}
+
+button.go{background:var(--accent);color:var(--ink);border:none;border-radius:9px;padding:10px 16px;
+  font-weight:700;font-size:13.5px;cursor:pointer}
+button.go:active{transform:translateY(1px)}
+button.ghost{background:transparent;border:1px solid var(--line2);color:var(--text);border-radius:9px;
+  padding:9px 14px;font-size:13px;cursor:pointer;font-weight:600}
+button.icon{background:var(--panel2);border:1px solid var(--line2);border-radius:9px;padding:9px 11px;cursor:pointer;color:var(--dim)}
+button.icon svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;display:block}
+
+.out{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+  font:12.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;overflow-x:auto;max-height:320px;overflow-y:auto}
+.out:empty::before{content:'Chưa có kết quả.';color:var(--mut);font-family:var(--sans)}
+.ok{color:var(--good)} .err{color:var(--bad)} .warn{color:var(--warn)}
+
+.pill{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);padding:3px 9px;border-radius:99px;border:1px solid var(--line2)}
+.pill.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,var(--line2))}
+.pill.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line2))}
+.pill.mid{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line2))}
+
+.diffline{display:flex;gap:10px;font:12.5px/1.6 var(--mono);padding:1px 0}
+.diffline .gut{flex:none;width:2ch;color:var(--mut);user-select:none}
+.diffline.add{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.diffline.add .gut{color:var(--good)}
+.diffline.del{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.diffline.del .gut{color:var(--bad)}
+.difftxt{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+
+table.fd{width:100%;border-collapse:collapse;font-size:12.5px}
+table.fd th,table.fd td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.fd th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.fdwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+
+.note{font-size:12px;color:var(--mut);line-height:1.6;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.qrdrop{border:1.5px dashed var(--line2);border-radius:12px;padding:26px 14px;text-align:center;cursor:pointer}
+.qrdrop:hover{border-color:var(--accent)}
+.qrdrop svg{width:30px;height:30px;stroke:var(--dim);fill:none;stroke-width:1.6;margin-bottom:8px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--mut)}
+.kv b{font-family:var(--mono);text-align:right}
+footer{text-align:center;font-size:11.5px;color:var(--mut);margin-top:30px}
+</style>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+
+<div class="bar"><span class="dot"></span><b>Bộ công cụ Dev</b><span class="tag">v1.0</span></div>
+
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-tab="run"><svg viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>Chạy JS</button>
+    <button class="tab" data-tab="api"><svg viewBox="0 0 24 24"><path d="M4 17V7a2 2 0 012-2h5l2 2h5a2 2 0 012 2v8a2 2 0 01-2 2H6a2 2 0 01-2-2z"/></svg>Test API</button>
+    <button class="tab" data-tab="diff"><svg viewBox="0 0 24 24"><path d="M8 3v18M16 3v18M3 8h5M3 16h5M16 8h5M16 16h5"/></svg>So sánh</button>
+    <button class="tab" data-tab="fake"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 012-2h8l6 6v10a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M14 3v6h6"/></svg>Dữ liệu giả</button>
+    <button class="tab" data-tab="qr"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M17 20h3"/></svg>Quét QR</button>
+    <button class="tab" data-tab="site"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>Kiểm tra web</button>
+  </div>
+
+  <!-- CHẠY JS -->
+  <section class="panel on" id="p-run">
+    <div class="card">
+      <h2>Chạy thử JavaScript</h2>
+      <div class="sub">Gõ code, bấm Chạy. Code chạy trong khung cách ly riêng, không đụng tới trang này. console.log hiện ở khung kết quả bên dưới.</div>
+      <span class="lbl">Code</span>
+      <textarea id="jsIn" rows="9" spellcheck="false">for (let i = 1; i <= 5; i++) {
+  console.log(i, i % 2 === 0 ? "chẵn" : "lẻ");
+}
+console.log("Tổng 1..5 =", [1,2,3,4,5].reduce((a,b)=>a+b));</textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="go" id="jsRun">▶ Chạy</button>
+        <button class="ghost" id="jsClear">Xoá kết quả</button>
+      </div>
+      <span class="lbl">Kết quả</span>
+      <div class="out" id="jsOut"></div>
+      <div class="note">Code chạy trong một iframe trống, không truy cập được trang hay dữ liệu khác của bạn. Mỗi lần chạy tự dừng sau 3 giây nếu bị treo (ví dụ vòng lặp vô hạn).</div>
+    </div>
+  </section>
+
+  <!-- TEST API -->
+  <section class="panel" id="p-api">
+    <div class="card">
+      <h2>Gọi thử API</h2>
+      <div class="row">
+        <select id="apiMethod" style="flex:none;width:100px">
+          <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+        </select>
+        <input class="grow mono" id="apiUrl" value="https://api.github.com/repos/vercel/next.js" placeholder="https://...">
+      </div>
+      <span class="lbl">Header (mỗi dòng 1 cái, dạng Ten: Gia-tri)</span>
+      <textarea id="apiHeaders" rows="2" placeholder="Content-Type: application/json"></textarea>
+      <span class="lbl">Body (JSON, bỏ trống nếu là GET)</span>
+      <textarea id="apiBody" rows="3" placeholder='{"key": "value"}'></textarea>
+      <div class="row" style="margin-top:10px"><button class="go" id="apiGo">▶ Gửi</button></div>
+      <span class="lbl">Kết quả</span>
+      <div id="apiMeta" style="margin-bottom:8px"></div>
+      <div class="out" id="apiOut"></div>
+      <div class="note">Chỉ gọi được API cho phép gọi từ trình duyệt (bật CORS). Nhiều API nội bộ hoặc chưa cấu hình CORS sẽ báo lỗi mạng dù API đó vẫn hoạt động bình thường — đây là giới hạn của trình duyệt, không phải lỗi của công cụ này.</div>
+    </div>
+  </section>
+
+  <!-- SO SÁNH -->
+  <section class="panel" id="p-diff">
+    <div class="card">
+      <h2>So sánh hai đoạn văn bản / code</h2>
+      <div class="sub">Dán bản cũ và bản mới, bấm So sánh để xem dòng nào thêm, dòng nào bớt.</div>
+      <span class="lbl">Bản cũ</span>
+      <textarea id="diffA" rows="6" spellcheck="false">function chao(ten) {
+  console.log("Chao " + ten);
+}
+chao("Huy");</textarea>
+      <span class="lbl">Bản mới</span>
+      <textarea id="diffB" rows="6" spellcheck="false">function chao(ten) {
+  if (!ten) ten = "ban";
+  console.log(`Xin chao, ${ten}!`);
+}
+chao("Huy");
+chao();</textarea>
+      <div class="row" style="margin-top:10px"><button class="go" id="diffGo">▶ So sánh</button></div>
+      <span class="lbl">Kết quả</span>
+      <div class="out" id="diffOut" style="font-family:var(--mono)"></div>
+    </div>
+  </section>
+
+  <!-- DỮ LIỆU GIẢ -->
+  <section class="panel" id="p-fake">
+    <div class="card">
+      <h2>Sinh dữ liệu giả để test</h2>
+      <div class="sub">Tạo nhanh họ tên, số điện thoại, email, địa chỉ kiểu Việt Nam để đổ vào form hoặc database thử nghiệm. Toàn bộ dữ liệu là bịa, không trùng với ai thật.</div>
+      <div class="row">
+        <div class="grow"><span class="lbl">Số dòng</span><input id="fdN" type="number" min="1" max="50" value="8"></div>
+        <div class="grow"><span class="lbl">Định dạng xuất</span><select id="fdFmt"><option value="table">Bảng</option><option value="json">JSON</option><option value="csv">CSV</option></select></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="go" id="fdGo">▶ Tạo dữ liệu</button><button class="icon" id="fdCopy" title="Copy"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>
+      <div id="fdOut" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- QUÉT QR -->
+  <section class="panel" id="p-qr">
+    <div class="card">
+      <h2>Đọc mã QR &amp; kiểm tra link</h2>
+      <div class="sub">Chọn ảnh chụp mã QR (trên web hoặc ngoài đời). Công cụ đọc nội dung và xem link ẩn bên trong có dấu hiệu khả nghi không.</div>
+      <div class="qrdrop" id="qrDrop">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4M12 4l-4 4M12 4l4 4"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+        <div><b>Bấm để chọn ảnh mã QR</b></div>
+        <div class="sub" style="margin-top:2px">JPG hoặc PNG</div>
+      </div>
+      <input type="file" id="qrFile" accept="image/*" hidden>
+      <div id="qrOut" style="margin-top:12px"></div>
+      <div class="note">Việc kiểm tra chỉ dựa trên vài dấu hiệu thường gặp (rút gọn link, đuôi lạ, giả dạng tên miền quen), không phải danh sách link lừa đảo đầy đủ. Link "có vẻ an toàn" vẫn nên cẩn trọng trước khi nhập mật khẩu hay thông tin thanh toán.</div>
+    </div>
+  </section>
+
+  <!-- KIỂM TRA WEB -->
+  <section class="panel" id="p-site">
+    <div class="card">
+      <h2>Kiểm tra một website</h2>
+      <div class="row">
+        <input class="grow mono" id="siteUrl" value="https://example.com" placeholder="https://vidu.com">
+        <button class="go" id="siteGo" style="flex:none">▶ Kiểm tra</button>
+      </div>
+      <div id="siteOut" style="margin-top:12px"></div>
+      <div class="note">Đo được: web có phản hồi không, mất bao lâu, có dùng HTTPS không. Trình duyệt không cho đọc chi tiết chứng chỉ SSL hay trạng thái máy chủ qua JavaScript, nên để kiểm tra bảo mật sâu cần công cụ chuyên dụng trên máy tính.</div>
+    </div>
+  </section>
+
+  <footer>Bộ công cụ Dev · chạy gọn trong trình duyệt, không cần cài đặt</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---- tabs
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + b.dataset.tab));
+});
+
+// ---- 1. Chạy JS trong iframe cách ly
+let jsFrame = null;
+function runJS() {
+  const out = $("#jsOut"); out.textContent = "";
+  if (jsFrame) jsFrame.remove();
+  jsFrame = document.createElement("iframe");
+  jsFrame.sandbox = "allow-scripts";
+  jsFrame.style.display = "none";
+  document.body.appendChild(jsFrame);
+  const lines = [];
+  let done = false;
+  const timer = setTimeout(() => { if (!done) { done = true; lines.push(["err", "⏱ Dừng: chạy quá 3 giây (có thể bị lặp vô hạn)."]); paint(); } }, 3000);
+  window.onmessage = e => {
+    if (e.source !== jsFrame.contentWindow || done) return;
+    const m = e.data;
+    if (m.t === "log") lines.push(["", m.args.join(" ")]);
+    else if (m.t === "err") lines.push(["err", m.msg]);
+    else if (m.t === "done") { done = true; clearTimeout(timer); paint(); }
+  };
+  function paint() {
+    out.innerHTML = lines.length
+      ? lines.map(([cls, t]) => `<div class="${cls}">${esc(t)}</div>`).join("")
+      : `<div class="warn">(không có console.log nào)</div>`;
+  }
+  const code = $("#jsIn").value;
+  const doc = `<script>
+    const send = (t,p) => parent.postMessage(Object.assign({t},p), "*");
+    console.log = (...a) => send("log", {args: a.map(x => typeof x === "object" ? JSON.stringify(x) : String(x))});
+    try { ${code.replace(/<\/script>/g, "<\\/script>")}
+      send("done", {});
+    } catch (e) { send("err", {msg: e.message}); send("done", {}); }
+  <\/script>`;
+  jsFrame.srcdoc = doc;
+}
+$("#jsRun").onclick = runJS;
+$("#jsClear").onclick = () => $("#jsOut").textContent = "";
+
+// ---- 2. Test API
+$("#apiGo").onclick = async () => {
+  const url = $("#apiUrl").value.trim(), method = $("#apiMethod").value;
+  const metaEl = $("#apiMeta"), outEl = $("#apiOut");
+  metaEl.innerHTML = ""; outEl.textContent = "Đang gửi…";
+  const headers = {};
+  $("#apiHeaders").value.split("\n").forEach(l => { const i = l.indexOf(":"); if (i > 0) headers[l.slice(0, i).trim()] = l.slice(i + 1).trim(); });
+  const body = $("#apiBody").value.trim();
+  const opt = { method, headers };
+  if (body && method !== "GET") opt.body = body;
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url, opt);
+    const ms = Math.round(performance.now() - t0);
+    const text = await r.text();
+    let pretty = text;
+    try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch {}
+    const cls = r.ok ? "ok" : "bad";
+    metaEl.innerHTML = `<span class="pill ${cls}">${r.status} ${esc(r.statusText || "")}</span> <span class="pill mid">${ms} ms</span>`;
+    outEl.textContent = pretty.slice(0, 6000) + (pretty.length > 6000 ? "\n… (đã cắt bớt)" : "");
+  } catch (e) {
+    metaEl.innerHTML = `<span class="pill bad">Lỗi mạng</span>`;
+    outEl.innerHTML = `<span class="err">${esc(e.message)}\n\nCó thể do: sai địa chỉ, API không bật CORS, hoặc không có mạng.</span>`;
+  }
+};
+
+// ---- 3. So sánh (LCS line diff)
+function lineDiff(a, b) {
+  const A = a.split("\n"), B = b.split("\n");
+  const n = A.length, m = B.length;
+  const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push(["ctx", A[i]]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push(["del", A[i]]); i++; }
+    else { out.push(["add", B[j]]); j++; }
+  }
+  while (i < n) out.push(["del", A[i++]]);
+  while (j < m) out.push(["add", B[j++]]);
+  return out;
+}
+$("#diffGo").onclick = () => {
+  const d = lineDiff($("#diffA").value, $("#diffB").value);
+  const added = d.filter(x => x[0] === "add").length, removed = d.filter(x => x[0] === "del").length;
+  const sign = { ctx: " ", add: "+", del: "-" };
+  $("#diffOut").innerHTML = `<div class="sub" style="margin-bottom:8px">+${added} dòng thêm · -${removed} dòng bớt</div>` +
+    d.map(([k, t]) => `<div class="diffline ${k === "ctx" ? "" : k === "add" ? "add" : "del"}"><span class="gut">${sign[k]}</span><span class="difftxt">${esc(t) || "&nbsp;"}</span></div>`).join("");
+};
+
+// ---- 4. Dữ liệu giả VN
+const HO = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Vũ", "Võ", "Đặng", "Bùi", "Đỗ"];
+const DEM = ["Văn", "Thị", "Hữu", "Minh", "Thành", "Ngọc", "Quốc", "Thu", "Gia", "Kim"];
+const TEN = ["An", "Bình", "Châu", "Dương", "Hà", "Khôi", "Linh", "Long", "Mai", "Nam", "Phúc", "Quân", "Thảo", "Trang", "Tuấn", "Vy"];
+const PHO = ["Lê Lợi", "Trần Hưng Đạo", "Nguyễn Huệ", "Cách Mạng Tháng 8", "Điện Biên Phủ", "Hai Bà Trưng", "Lý Thường Kiệt"];
+const TINH = ["Hà Nội", "TP.HCM", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế", "Nha Trang"];
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const noDau = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+function fakeRow() {
+  const ho = rnd(HO), dem = rnd(DEM), ten = rnd(TEN), full = `${ho} ${dem} ${ten}`;
+  const user = noDau(`${ten}.${ho}`).toLowerCase().replace(/\s/g, "");
+  const phone = "0" + (["3", "5", "7", "8", "9"][Math.floor(Math.random() * 5)]) + Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join("");
+  const y = 1985 + Math.floor(Math.random() * 25), mo = 1 + Math.floor(Math.random() * 12), da = 1 + Math.floor(Math.random() * 28);
+  return { ho_ten: full, dien_thoai: phone, email: `${user}${Math.floor(Math.random() * 90 + 10)}@vidu.com`,
+    ngay_sinh: `${String(da).padStart(2, "0")}/${String(mo).padStart(2, "0")}/${y}`,
+    dia_chi: `${Math.floor(Math.random() * 300 + 1)} ${rnd(PHO)}, ${rnd(TINH)}` };
+}
+let fdRows = [];
+function fdRender() {
+  const fmt = $("#fdFmt").value, el = $("#fdOut");
+  if (fmt === "json") { el.innerHTML = `<div class="out mono">${esc(JSON.stringify(fdRows, null, 2))}</div>`; return; }
+  if (fmt === "csv") {
+    const head = Object.keys(fdRows[0]);
+    const csv = [head.join(",")].concat(fdRows.map(r => head.map(h => `"${r[h]}"`).join(","))).join("\n");
+    el.innerHTML = `<div class="out mono">${esc(csv)}</div>`; return;
+  }
+  const head = Object.keys(fdRows[0]);
+  el.innerHTML = `<div class="fdwrap"><table class="fd"><thead><tr>${head.map(h => `<th>${h.replace(/_/g, " ")}</th>`).join("")}</tr></thead>
+    <tbody>${fdRows.map(r => `<tr>${head.map(h => `<td>${esc(r[h])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+$("#fdGo").onclick = () => {
+  const n = Math.max(1, Math.min(50, parseInt($("#fdN").value) || 8));
+  fdRows = Array.from({ length: n }, fakeRow); fdRender();
+};
+$("#fdFmt").onchange = () => { if (fdRows.length) fdRender(); };
+$("#fdCopy").onclick = async () => {
+  if (!fdRows.length) return;
+  const txt = $("#fdOut").innerText;
+  try { await navigator.clipboard.writeText(txt); } catch { try { window.AndroidClip && window.AndroidClip.copy(txt); } catch {} }
+};
+$("#fdGo").click();
+
+// ---- 5. QR + phân tích link
+$("#qrDrop").onclick = () => $("#qrFile").click();
+$("#qrFile").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const out = $("#qrOut"); out.innerHTML = `<div class="sub">Đang đọc ảnh…</div>`;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = () => {
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+      const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height);
+      const r = window.jsQR ? jsQR(data.data, c.width, c.height) : null;
+      if (!r) { out.innerHTML = `<div class="out err">Không đọc được mã QR trong ảnh này. Thử ảnh rõ nét hơn, chụp thẳng vào mã.</div>`; return; }
+      renderQR(r.data);
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+};
+function renderQR(text) {
+  const out = $("#qrOut");
+  let url = null; try { url = new URL(text); } catch {}
+  let risk = [];
+  if (url) {
+    const host = url.hostname.toLowerCase();
+    const shorteners = ["bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rb.gy", "is.gd", "shorturl.at"];
+    if (shorteners.some(s => host === s || host.endsWith("." + s))) risk.push("Dùng dịch vụ rút gọn link — không thấy được địa chỉ thật trước khi bấm.");
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) risk.push("Địa chỉ là số IP trần, không phải tên miền — website thật hiếm khi làm vậy.");
+    if (host.includes("xn--")) risk.push("Tên miền dạng mã hoá quốc tế (có thể giả tên miền quen bằng ký tự khác).");
+    if (url.protocol !== "https:") risk.push("Không dùng HTTPS — dữ liệu gửi đi có thể bị xem trộm.");
+    if (/(paypal|facebook|google|zalo|bank|vietcombank|momo)[-.]/.test(host) && !/\.(paypal|facebook|google|zalo|vietcombank|momo)\.com$/.test(host) && !host.endsWith(".vn")) risk.push("Tên miền chứa tên thương hiệu quen thuộc nhưng không phải domain chính thức — dấu hiệu giả mạo thường gặp.");
+  }
+  out.innerHTML = `<div class="card" style="margin:0;background:var(--panel2)">
+      <span class="lbl">Nội dung mã QR</span>
+      <div class="out mono" style="max-height:120px">${esc(text)}</div>
+      ${url ? `<div style="margin-top:10px"><span class="pill ${risk.length ? "mid" : "ok"}">${risk.length ? risk.length + " dấu hiệu cần để ý" : "Không thấy dấu hiệu bất thường"}</span></div>` : ""}
+      ${risk.length ? `<ul style="margin:10px 0 0;padding-left:18px;font-size:13px;color:var(--dim);line-height:1.6">${risk.map(r => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+    </div>`;
+}
+
+// ---- 6. Kiểm tra website
+$("#siteGo").onclick = async () => {
+  let u = $("#siteUrl").value.trim(); if (!/^https?:\/\//.test(u)) u = "https://" + u;
+  const out = $("#siteOut"); out.innerHTML = `<div class="sub">Đang kiểm tra…</div>`;
+  const t0 = performance.now();
+  try {
+    await fetch(u, { mode: "no-cors", cache: "no-store" });
+    const ms = Math.round(performance.now() - t0);
+    const https = u.startsWith("https://");
+    out.innerHTML = `
+      <div class="kv"><span>Phản hồi</span><b class="ok">Có</b></div>
+      <div class="kv"><span>Thời gian</span><b>${ms} ms</b></div>
+      <div class="kv"><span>HTTPS</span><b class="${https ? "ok" : "err"}">${https ? "Có" : "Không"}</b></div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="kv"><span>Phản hồi</span><b class="err">Không</b></div>
+      <div class="out err" style="margin-top:8px">Có thể website sập, sai địa chỉ, hoặc chặn kiểm tra từ trình duyệt.</div>`;
+  }
+};
+</script>

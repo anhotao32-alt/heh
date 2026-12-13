@@ -1,0 +1,15 @@
+BỘ CÔNG CỤ DEV - HƯỚNG DẪN BUILD APK
+
+1. Tạo repo GitHub mới (Private), đẩy toàn bộ thư mục DevToolbox này lên.
+2. Vào tab Actions, chạy workflow "Build APK" (hoặc tự chạy khi push).
+3. Tải file APK trong mục Artifacts (DevToolbox-APK), cài vào máy.
+4. Khi cài có thể bị Play Protect/"Cài đặt bị hạn chế" chặn - xử lý như hướng dẫn của Huy Phone Care
+   (Chi tiết > Vẫn cài đặt; hoặc Cài đặt > Ứng dụng > ⋮ > Cho phép cài đặt hạn chế).
+
+GHI CHÚ TRUNG THỰC:
+- App chỉ là lớp vỏ WebView hiển thị đúng trang web "Bộ công cụ Dev", không có gì chạy ngầm khác.
+- Phần Test API vẫn chỉ gọi được API có bật CORS, y như trên trình duyệt.
+- Phần Quét QR dùng hộp thoại chọn ảnh có sẵn của Android, không xin quyền Camera.
+- Chưa build và chưa cài thử trên điện thoại thật.
+- devtoolbox.keystore dùng để ký app - giữ repo ở chế độ Private và đừng đổi keystore khi build các bản sau,
+  nếu không máy đã cài bản cũ sẽ không cài đè được bản mới.

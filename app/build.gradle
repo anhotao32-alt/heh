@@ -1,0 +1,31 @@
+apply plugin: "com.android.application"
+
+android {
+    namespace "vn.huyvip.devtoolbox"
+    compileSdk 34
+    defaultConfig {
+        applicationId "vn.huyvip.devtoolbox"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            storeFile file("devtoolbox.keystore")
+            storePassword "devtoolbox2026"
+            keyAlias "devtoolbox"
+            keyPassword "devtoolbox2026"
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
